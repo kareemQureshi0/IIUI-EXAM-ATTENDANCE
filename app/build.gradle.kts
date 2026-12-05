@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
@@ -45,9 +46,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
-    // Navigation & Icons
+    // Navigation
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.material.icons.extended)
 
     // Room Database (Offline-First SQLite)
     implementation(libs.androidx.room.runtime)

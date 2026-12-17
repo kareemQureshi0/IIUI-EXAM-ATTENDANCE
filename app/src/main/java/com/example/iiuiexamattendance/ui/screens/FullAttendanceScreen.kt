@@ -1,22 +1,25 @@
 package com.example.iiuiexamattendance.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.iiuiexamattendance.data.AttendanceRecord
 import com.example.iiuiexamattendance.data.ExamSessionConfig
+import com.example.iiuiexamattendance.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FullAttendanceScreen(
     sessionConfig: ExamSessionConfig,
@@ -25,7 +28,7 @@ fun FullAttendanceScreen(
     onBack: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var selectedFilter by remember { mutableStateOf("All") } // "All", "Wrong Room", "Unsynced"
+    var selectedFilter by remember { mutableStateOf("All") }
     var recordToDelete by remember { mutableStateOf<AttendanceRecord?>(null) }
 
     val filteredRecords = remember(records, searchQuery, selectedFilter) {
@@ -45,87 +48,104 @@ fun FullAttendanceScreen(
     }
 
     Scaffold(
+        containerColor = SurfaceCanvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Full Attendance Log (${records.size})",
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "${sessionConfig.courseCode} • Room ${sessionConfig.roomNumber}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
-                        )
-                    }
-                },
-                navigationIcon = {
+            Surface(color = IiuiEmeraldDark) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     TextButton(onClick = onBack) {
                         Text(
-                            text = "← Back",
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            fontWeight = FontWeight.Bold
+                            text = "← Hall",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            )
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "Attendance Log (${records.size})",
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "${sessionConfig.courseCode} • ${sessionConfig.roomNumber}",
+                            color = Color.White.copy(alpha = 0.78f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(64.dp))
+                }
+            }
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // 1. Search by Reg No., Seat, or Sheet Serial
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                label = { Text("Search Reg No., Seat, or Sheet #") },
+                label = { Text("Search Reg No., Seat, or Sheet Serial") },
                 singleLine = true,
+                shape = RoundedCornerShape(8.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = SurfaceCard,
+                    focusedContainerColor = SurfaceCard
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // 2. Filter Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("All", "Wrong Room", "Unsynced").forEach { filter ->
+                    val count = when (filter) {
+                        "Wrong Room" -> records.count { it.isWrongRoom }
+                        "Unsynced" -> records.count { !it.isSynced }
+                        else -> records.size
+                    }
                     FilterChip(
                         selected = (selectedFilter == filter),
                         onClick = { selectedFilter = filter },
-                        label = {
-                            val count = when (filter) {
-                                "Wrong Room" -> records.count { it.isWrongRoom }
-                                "Unsynced" -> records.count { !it.isSynced }
-                                else -> records.size
-                            }
-                            Text("$filter ($count)")
-                        }
+                        shape = RoundedCornerShape(8.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = IiuiEmerald,
+                            selectedLabelColor = Color.White,
+                            containerColor = SurfaceCard
+                        ),
+                        label = { Text("$filter ($count)") }
                     )
                 }
             }
 
-            // 3. Scrollable Attendance List
             if (filteredRecords.isEmpty()) {
-                Box(
+                Surface(
+                    color = SurfaceCard,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, BorderHairline),
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
                 ) {
-                    Text(
-                        text = "No matching attendance records found.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "No matching records found.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextInkSecondary
+                        )
+                    }
                 }
             } else {
                 LazyColumn(
@@ -143,13 +163,12 @@ fun FullAttendanceScreen(
         }
     }
 
-    // Delete Confirmation Dialog
     if (recordToDelete != null) {
         AlertDialog(
             onDismissRequest = { recordToDelete = null },
             title = { Text("Remove Attendance Entry?") },
             text = {
-                Text("Remove ${recordToDelete!!.regNo} (Seat ${recordToDelete!!.seatLocation}) from this exam hall log?")
+                Text("Remove ${recordToDelete!!.regNo} (Seat ${recordToDelete!!.seatLocation}) from this session?")
             },
             confirmButton = {
                 TextButton(
@@ -158,12 +177,12 @@ fun FullAttendanceScreen(
                         recordToDelete = null
                     }
                 ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text("Remove", color = StatusAlertText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { recordToDelete = null }) {
-                    Text("Cancel")
+                    Text("Cancel", color = TextInkSecondary)
                 }
             }
         )
@@ -179,20 +198,19 @@ private fun AttendanceLogRow(
         SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(record.timestamp))
     }
 
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (record.isWrongRoom) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            }
+    Surface(
+        color = if (record.isWrongRoom) StatusAlertBg else SurfaceCard,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (record.isWrongRoom) StatusAlertText.copy(alpha = 0.45f) else BorderHairline
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(horizontal = 14.dp, vertical = 11.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -203,47 +221,58 @@ private fun AttendanceLogRow(
                 ) {
                     Text(
                         text = record.regNo,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = TextInkPrimary
                     )
                     if (record.isWrongRoom) {
-                        Text(
-                            text = "WRONG ROOM",
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Surface(
+                            color = StatusAlertText,
+                            shape = RoundedCornerShape(4.dp)
+                        ) {
+                            Text(
+                                text = "WRONG ROOM",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
 
+                Spacer(modifier = Modifier.height(3.dp))
+
                 val metaInfo = buildString {
-                    append("Seat: ${record.seatLocation}")
+                    append("Seat ${record.seatLocation}")
                     if (!record.mainSheetSerial.isNullOrBlank()) {
-                        append(" | Main #${record.mainSheetSerial}")
+                        append("  •  Main #${record.mainSheetSerial}")
                     }
                     if (!record.extraSheetSerial.isNullOrBlank()) {
-                        append(" | Extra #${record.extraSheetSerial}")
+                        append("  •  Extra #${record.extraSheetSerial}")
                     }
-                    append(" • $timeText")
+                    append("  •  $timeText")
                 }
 
                 Text(
                     text = metaInfo,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextInkSecondary
                 )
 
+                Spacer(modifier = Modifier.height(3.dp))
+
                 Text(
-                    text = if (record.isSynced) "✓ Synced to Dept" else "● Local Offline Copy",
+                    text = if (record.isSynced) "SYNCED TO DEPARTMENT" else "LOCAL OFFLINE COPY",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (record.isSynced) Color(0xFF2E7D32) else Color(0xFFE65100),
-                    fontWeight = FontWeight.SemiBold
+                    color = if (record.isSynced) StatusVerifiedText else StatusPendingText
                 )
             }
 
             TextButton(onClick = onRequestDelete) {
                 Text(
-                    text = "Delete",
-                    color = MaterialTheme.colorScheme.error,
+                    text = "Remove",
+                    color = StatusAlertText,
                     style = MaterialTheme.typography.labelMedium
                 )
             }

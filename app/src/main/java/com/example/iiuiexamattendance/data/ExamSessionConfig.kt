@@ -7,6 +7,6 @@ data class ExamSessionConfig(
     val roomNumber: String,
     val invigilatorName: String,
     val rollRangeStart: Int?,
-    val rollRangeEnd: Int?
+    val rollRangeEnd: Int?,
+    val allocationPlan: RoomAllocationPlan? = null
 )
-
